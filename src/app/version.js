@@ -2,4 +2,4 @@
 // @ts-check
 // The app version, shown on the start page. Keep in step with package.json
 // and CHANGELOG.md (tests/unit/pages.test.js checks).
-export const VERSION = "0.1.1";
+export const VERSION = "0.1.2";
