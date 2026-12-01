@@ -1,0 +1,9 @@
+# Line endings each launcher needs, whatever the checkout platform.
+* text=auto
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.command text eol=lf
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary

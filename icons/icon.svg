@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Vellum · © 2026 Silverlight DevTech. All rights reserved. -->
+  <rect width="64" height="64" fill="#F4F5F2"/>
+  <path d="M18 10 H40 L48 18 V54 H18 Z" fill="#FFFFFF" stroke="#14181F" stroke-width="2.5" stroke-linejoin="miter"/>
+  <path d="M40 10 V18 H48" fill="none" stroke="#14181F" stroke-width="2.5"/>
+  <path d="M24 28 H42 M24 35 H42 M24 42 H36" stroke="#545D69" stroke-width="2"/>
+  <path d="M8 18 V8 H18 M56 18 V8 H46 M8 46 V56 H18 M56 46 V56 H46" fill="none" stroke="#00739F" stroke-width="3"/>
+</svg>

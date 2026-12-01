@@ -1,0 +1,231 @@
+<!doctype html>
+<!-- Vellum · © 2026 Silverlight DevTech. All rights reserved. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#14181F">
+  <!-- Nothing at runtime leaves this device: same-origin files only, images in memory. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="author" content="Silverlight DevTech">
+  <meta name="copyright" content="© 2026 Silverlight DevTech. All rights reserved.">
+  <meta name="description" content="A private document scanner that runs on your device. No uploads, no watermarks, no account.">
+  <title>Vellum: private document scanner</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="src/ui/styles.css">
+  <script type="module" src="src/app/main.js"></script>
+</head>
+<body>
+
+<!-- Shown only if src/app/main.js never runs, e.g. when index.html is opened
+     straight from the folder (file://), where browsers block module scripts. -->
+<div class="boot-error" id="boot-error" role="alert">
+  <p><strong>The app didn't load.</strong></p>
+  <p>Open it through its local server, not by opening index.html from the folder.
+    Double-click <code>start.cmd</code> in the project folder, or run <code>node scripts/serve.mjs --open</code>.</p>
+</div>
+
+<!-- 1. Start -->
+<main id="screen-start" class="screen paper" data-screen="start">
+  <div class="inner">
+    <svg class="mark" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M30 14 H76 L92 30 V106 H30 Z" class="mark-page"/>
+      <path d="M76 14 V30 H92" class="mark-page"/>
+      <g class="mark-lines"><line x1="40" y1="46" x2="82" y2="46"/><line x1="40" y1="58" x2="82" y2="58"/><line x1="40" y1="70" x2="70" y2="70"/></g>
+      <path d="M18 28 V16 H30 M104 28 V16 H92 M18 92 V104 H30 M104 92 V104 H92" class="mark-corners"/>
+    </svg>
+    <h1>Vellum</h1>
+    <p class="lede">A private document scanner. Pages are found, flattened and cleaned up on this device. Nothing is uploaded, there's no watermark and no account.</p>
+
+    <div class="actions">
+      <button type="button" class="btn primary" id="btn-camera">Scan with the camera</button>
+      <label class="btn">
+        <input type="file" accept="image/*" multiple class="visually-hidden" id="file-upload">
+        Add images
+      </label>
+      <label class="btn quiet" id="camera-app-label">
+        <input type="file" accept="image/*" capture="environment" class="visually-hidden" id="file-camera-app">
+        Use the phone's camera app
+      </label>
+      <button type="button" class="btn quiet" id="btn-to-pages" hidden>Back to my pages</button>
+    </div>
+    <p class="error" id="start-error" role="alert" hidden></p>
+
+    <details class="guide">
+      <summary>Tips for a clean scan</summary>
+      <ul class="ruled">
+        <li>Lay the page on a darker, plain surface so its edges stand out.</li>
+        <li>Even light, no shadow from your hand or phone. Daylight from a window works well.</li>
+        <li>Hold the camera above the page. Vellum corrects tilt, but straight on is sharpest.</li>
+        <li>Fill most of the frame with the page.</li>
+      </ul>
+    </details>
+
+    <footer class="disclaimer">
+      <p>Images stay in this tab's memory. They are discarded when you choose Start over or close the tab.</p>
+      <p>Version <span class="mono" id="app-version"></span></p>
+    </footer>
+
+    <footer class="silverlight">
+      <span class="silverlight-mark" aria-hidden="true">
+        <span class="ag-tile"><span class="ag-number">47</span><span class="ag-symbol">Ag</span></span>
+        <span class="ag-word"><span class="ag-word-name">Silverlight</span><span class="ag-word-sub">DevTech · Est. 2007</span></span>
+      </span>
+      <p>Vellum is a Silverlight DevTech project · © 2026 Silverlight DevTech. All rights reserved.</p>
+    </footer>
+  </div>
+</main>
+
+<!-- 2. Camera -->
+<section id="screen-camera" class="screen live" data-screen="camera" hidden aria-label="Camera">
+  <video id="video" playsinline muted autoplay></video>
+  <svg id="live-quad" class="live-quad" aria-hidden="true"><polygon id="live-poly" points=""/></svg>
+  <div class="live-top">
+    <button type="button" class="btn chrome" id="btn-camera-close">Done</button>
+    <label class="chrome-select" id="camera-pick-wrap" hidden>
+      <span class="visually-hidden">Camera</span>
+      <select id="camera-pick"></select>
+    </label>
+  </div>
+  <div class="live-bottom">
+    <p class="instruction" id="camera-hint" aria-live="polite">Fit the page in the frame.</p>
+    <div class="live-controls">
+      <span class="chrome-count mono" id="camera-count" aria-live="polite"></span>
+      <button type="button" class="shutter" id="btn-shutter" aria-label="Take photo"></button>
+      <span></span>
+    </div>
+  </div>
+  <div class="camera-problem paper" id="camera-problem" hidden>
+    <h2>The camera didn't start</h2>
+    <p id="camera-problem-text"></p>
+    <div class="actions">
+      <label class="btn primary">
+        <input type="file" accept="image/*" multiple class="visually-hidden" id="file-upload-fallback">
+        Add images instead
+      </label>
+      <button type="button" class="btn" id="btn-camera-back">Back</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Corners -->
+<section id="screen-adjust" class="screen paper" data-screen="adjust" hidden aria-labelledby="adjust-title">
+  <div class="inner wide">
+    <h2 id="adjust-title">Check the corners</h2>
+    <p class="hint" id="adjust-hint">Drag a corner, or select it and use the arrow keys (Shift for bigger steps).</p>
+    <div class="stage" id="adjust-stage">
+      <canvas id="adjust-canvas" aria-hidden="true"></canvas>
+      <svg class="quad" id="adjust-svg" aria-hidden="true"><polygon id="adjust-poly" points=""/></svg>
+      <!-- Corner handles, filled in by src/ui/corners.js -->
+      <canvas class="loupe" id="adjust-loupe" width="128" height="128" aria-hidden="true" hidden></canvas>
+    </div>
+    <p class="status" id="adjust-status" aria-live="polite"></p>
+    <div class="row-tools">
+      <button type="button" class="btn" id="btn-detect">Find the page again</button>
+      <button type="button" class="btn" id="btn-whole">Use the whole image</button>
+      <label class="field">
+        <span>Page size</span>
+        <select id="size-pick">
+          <option value="auto">Auto (from the corners)</option>
+          <option value="letter">Letter (8.5 × 11 in)</option>
+          <option value="a4">A4 (210 × 297 mm)</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions split">
+      <button type="button" class="btn" id="btn-adjust-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="btn-adjust-ok">Next: enhance</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Enhance one page -->
+<section id="screen-edit" class="screen paper" data-screen="edit" hidden aria-labelledby="edit-title">
+  <div class="inner wide">
+    <h2 id="edit-title">Enhance page <span id="edit-number"></span></h2>
+    <div class="edit-layout">
+      <figure class="preview">
+        <canvas id="edit-canvas" role="img" aria-label="Preview of the page"></canvas>
+      </figure>
+      <div class="edit-controls">
+        <fieldset class="segmented" id="filter-pick">
+          <legend>Filter</legend>
+          <label><input type="radio" name="filter" value="original" checked><span>Original</span></label>
+          <label><input type="radio" name="filter" value="grayscale"><span>Grayscale</span></label>
+          <label><input type="radio" name="filter" value="bw"><span>Clean black &amp; white</span></label>
+        </fieldset>
+        <div class="slider">
+          <span><label for="brightness">Brightness</label> <output class="mono" id="brightness-out" for="brightness">0</output></span>
+          <input type="range" id="brightness" min="-100" max="100" step="1" value="0">
+        </div>
+        <div class="slider">
+          <span><label for="contrast">Contrast</label> <output class="mono" id="contrast-out" for="contrast">0</output></span>
+          <input type="range" id="contrast" min="-100" max="100" step="1" value="0">
+        </div>
+        <div class="row-tools">
+          <button type="button" class="btn" id="btn-rot-left">Rotate left</button>
+          <button type="button" class="btn" id="btn-rot-right">Rotate right</button>
+          <button type="button" class="btn" id="btn-reset">Reset</button>
+          <button type="button" class="btn" id="btn-edit-corners">Adjust corners</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="apply-all"> Use these settings for new pages</label>
+      </div>
+    </div>
+    <div class="actions split">
+      <button type="button" class="btn primary" id="btn-edit-done">Done</button>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Pages and export -->
+<section id="screen-pages" class="screen paper" data-screen="pages" hidden aria-labelledby="pages-title">
+  <div class="inner wide">
+    <h2 id="pages-title">Pages</h2>
+    <p class="status" id="pages-status" aria-live="polite"></p>
+    <ol class="page-list" id="page-list"></ol>
+    <div class="row-tools">
+      <button type="button" class="btn" id="btn-add-camera">Add from the camera</button>
+      <label class="btn">
+        <input type="file" accept="image/*" multiple class="visually-hidden" id="file-upload-more">
+        Add images
+      </label>
+    </div>
+
+    <section class="export-group" aria-labelledby="export-title">
+      <h3 id="export-title">Save or share</h3>
+      <label class="field">
+        <span>Quality</span>
+        <select id="quality-pick">
+          <option value="0.9">High (larger files)</option>
+          <option value="0.8" selected>Standard</option>
+          <option value="0.65">Smaller files</option>
+        </select>
+      </label>
+      <div class="actions">
+        <button type="button" class="btn primary" id="btn-pdf">Save as PDF</button>
+        <button type="button" class="btn" id="btn-share-pdf" hidden>Share PDF</button>
+        <button type="button" class="btn" id="btn-jpg">Save as JPEG images</button>
+        <button type="button" class="btn" id="btn-share-jpg" hidden>Share JPEG images</button>
+      </div>
+      <p class="status" id="export-status" aria-live="polite"></p>
+      <p class="error" id="export-error" role="alert" hidden></p>
+    </section>
+
+    <section class="export-group" aria-label="Start over">
+      <button type="button" class="btn quiet danger" id="btn-start-over">Start over</button>
+      <div class="confirm" id="confirm-start-over" hidden>
+        <p id="confirm-text">Discard all pages? This can't be undone.</p>
+        <div class="actions split">
+          <button type="button" class="btn" id="btn-keep">Keep my pages</button>
+          <button type="button" class="btn danger-fill" id="btn-discard">Discard everything</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+
+</body>
+</html>

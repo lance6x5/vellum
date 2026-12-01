@@ -1,0 +1,9 @@
+# Local HTTPS certificate and keys from scripts/make-cert.mjs (never share)
+.cert/
+# Build or package output
+dist/
+# Throwaway browser profiles from test runs
+.test-profile*/
+tests/.profile*/
+# Local agent settings
+.claude/
