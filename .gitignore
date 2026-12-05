@@ -6,4 +6,4 @@ dist/
 .test-profile*/
 tests/.profile*/
 # Local agent settings
-.claude/
+the local folder/
